@@ -10,3 +10,4 @@ Gemfile-old
 Gemfile.lock
 *.swp
 pending/
+scratch/
