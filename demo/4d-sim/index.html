@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#121619">
+  <title>Fourth Axis — 4D Neighborhood Simulator</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main class="simulator">
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i></span>
+        <div>
+          <h1>Fourth Axis</h1>
+          <p>4D neighborhood simulator</p>
+        </div>
+      </div>
+      <div class="display-controls">
+        <div class="slice-control">
+          <div class="slice-control-label">
+            <label for="slice-range">Slice range</label>
+            <output id="slice-distance" for="slice-range" aria-live="off">±3.0</output>
+          </div>
+          <input id="slice-range" type="range" min="0" max="6" step="0.5" value="3" aria-valuetext="3 units on either side of the reference slice">
+        </div>
+        <div class="render-controls" aria-label="Rendering mode" role="group">
+          <button type="button" data-mode="solid" aria-pressed="true">Solid</button>
+          <button type="button" data-mode="wireframe" aria-pressed="false">Wireframe</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <section class="explorer" aria-label="Neighborhood explorer">
+        <div class="viewport" id="viewport">
+          <canvas id="scene" aria-label="Interactive view of three-dimensional slices of the four-dimensional neighborhood"></canvas>
+          <div class="view-badge"><span aria-hidden="true"></span><output id="view-mode">First person</output></div>
+          <div class="reticle" aria-hidden="true"></div>
+          <div class="scene-message">
+            <button type="button" id="capture">Click to look around</button>
+            <p id="scene-error" role="alert" hidden></p>
+          </div>
+        </div>
+        <div class="controls" aria-label="Controls">
+          <div class="control"><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span>Move</span></div>
+          <div class="control"><span class="input-name">Mouse</span><span>Look</span></div>
+          <div class="control"><span class="input-name">Wheel</span><span>Turn toward W</span></div>
+          <div class="control"><span><kbd>Shift</kbd></span><span>Free view modifier</span></div>
+          <div class="control"><span><kbd>&lt;</kbd> <kbd>&gt;</kbd></span><span>Zoom</span></div>
+          <div class="control"><span><kbd>Esc</kbd></span><span>First person</span></div>
+        </div>
+      </section>
+
+      <aside class="navigation" aria-label="Navigation">
+        <section class="panel map-panel" aria-labelledby="minimap-title">
+          <header class="panel-header">
+            <h2 id="minimap-title">Minimap</h2>
+            <span class="layer" id="map-layer">W 0.0</span>
+          </header>
+          <canvas id="minimap" aria-label="Top-down view of the player's current W layer and nearby landmarks"></canvas>
+          <div class="map-legend">
+            <span><i class="current-dot" aria-hidden="true"></i>Current layer</span>
+            <span><i class="nearby-dot" aria-hidden="true"></i>Nearby ±W</span>
+          </div>
+        </section>
+
+        <section class="panel position-panel" aria-labelledby="position-title">
+          <header class="panel-header"><h2 id="position-title">Player position</h2></header>
+          <dl class="coordinates">
+            <div><dt>X</dt><dd id="position-x">0.0</dd></div>
+            <div><dt>Y</dt><dd id="position-y">2.6</dd></div>
+            <div><dt>Z</dt><dd id="position-z">−14.0</dd></div>
+            <div class="fourth-coordinate"><dt>W</dt><dd id="position-w">0.0</dd></div>
+          </dl>
+          <div class="heading">
+            <div class="heading-label"><h3>Fourth-axis heading</h3><output id="heading-value" aria-live="off">0%</output></div>
+            <meter id="heading-meter" min="-1" max="1" value="0" aria-label="Fourth-axis heading"></meter>
+            <div class="heading-scale" aria-hidden="true"><span>−W</span><span>+W</span></div>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
