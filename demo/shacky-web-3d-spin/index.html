@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#141d18">
+  <title>Shacky Tale · Isometric Edition</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="assets/woodland-audio.js"></script>
+  <script defer src="stages/woodland-map.js"></script>
+  <script defer src="stages/woodland.js"></script>
+  <script defer src="stages/frostspine-map.js"></script>
+  <script defer src="stages/frostspine.js"></script>
+  <script defer src="stages/ash-valley-map.js"></script>
+  <script defer src="stages/ash-valley.js"></script>
+  <script defer src="stages/moonwake-map.js"></script>
+  <script defer src="stages/moonwake.js"></script>
+  <script defer src="world.js"></script>
+  <script defer src="isometric.js"></script>
+  <script defer src="audio.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <main class="game-shell">
+    <header class="masthead">
+      <div>
+        <p class="eyebrow edition">Isometric Edition</p>
+        <h1>Shacky Tale<span>.</span></h1>
+      </div>
+      <div class="masthead-actions">
+        <select class="stage-select" id="stage-select" aria-label="Stage"></select>
+        <button class="sound-toggle" id="sound-toggle" type="button" aria-label="Sound" aria-pressed="true">
+          <span class="sound-glyph" aria-hidden="true">♪</span><span class="sound-label" aria-hidden="true">Sound</span>
+        </button>
+        <button class="map-toggle" id="map-toggle" type="button" aria-haspopup="dialog">
+          <span class="map-glyph" aria-hidden="true">◇</span> World map <kbd>M</kbd>
+        </button>
+      </div>
+    </header>
+
+    <div class="game-layout">
+      <section class="viewport" aria-label="Game world">
+        <canvas id="scene" aria-label="Isometric game view">Explore the world using the movement controls.</canvas>
+        <div class="location">
+          <span class="location-mark" aria-hidden="true">◆</span>
+          <div>
+            <div id="region" class="region"></div>
+            <div id="coordinates" class="coordinates"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="controls" aria-label="Game controls">
+        <div class="movement" role="group" aria-label="Movement">
+          <button type="button" data-move="left" aria-label="Move left, toward the upper left">↖</button>
+          <button type="button" data-move="up" aria-label="Move up, toward the upper right">↗</button>
+          <button type="button" data-move="down" aria-label="Move down, toward the lower left">↙</button>
+          <button type="button" data-move="right" aria-label="Move right, toward the lower right">↘</button>
+        </div>
+        <p><strong>Arrow keys or 8/4/6/2 to move.</strong> Bump into monsters to attack.</p>
+      </section>
+
+      <aside class="field-notes" aria-label="Player status and quest">
+        <section class="notes-section">
+          <h2 class="eyebrow">Shacky</h2>
+          <div class="stat-row"><label for="health">Health</label><output id="health-value"></output></div>
+          <meter id="health" min="0" max="480" value="400"></meter>
+          <div class="stat-row"><label for="experience">Experience</label><output id="experience-value"></output></div>
+          <meter id="experience" min="0" max="480" value="0"></meter>
+        </section>
+
+        <section class="notes-section">
+          <h2 class="eyebrow">Quest journal</h2>
+          <div class="journal" aria-live="polite" aria-atomic="true">
+            <div id="journal-portrait" class="quest-portrait" role="img" hidden></div>
+            <div>
+              <h3 id="objective"></h3>
+              <p id="journal"></p>
+            </div>
+          </div>
+        </section>
+
+        <section class="notes-section">
+          <h2 class="eyebrow">Inventory</h2>
+          <ul id="inventory" class="inventory"></ul>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <dialog id="map-dialog" aria-labelledby="map-title">
+    <header class="dialog-heading">
+      <h2 id="map-title">World map</h2>
+      <form method="dialog"><button type="submit" autofocus>Close <kbd>Esc</kbd></button></form>
+    </header>
+    <canvas id="world-map" aria-label="Map of the world and the player’s position"></canvas>
+    <ul class="map-legend" id="map-legend"></ul>
+  </dialog>
+
+  <dialog id="end-dialog" aria-labelledby="end-title">
+    <div class="end-panel">
+      <h2 id="end-title"></h2>
+      <div id="end-portrait" class="quest-portrait" role="img" hidden></div>
+      <p id="end-message"></p>
+      <button id="restart" type="button" autofocus>Play again</button>
+    </div>
+  </dialog>
+</body>
+</html>

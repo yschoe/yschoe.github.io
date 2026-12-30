@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11151d">
+  <title>Tesseract — Fourth Axis</title>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="../app.js"></script>
+</head>
+<body data-world="tesseract">
+  <main class="simulator">
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i></span>
+        <div>
+          <a class="neighborhood-link" href="../">Fourth Axis</a>
+          <h1>Tesseract</h1>
+        </div>
+      </div>
+      <div class="display-controls">
+        <div class="render-controls" aria-label="Control mode" aria-description="Press M to switch modes" role="group">
+          <button type="button" data-control-mode="rotate" aria-pressed="true">Rotate</button>
+          <button type="button" data-control-mode="move" aria-pressed="false">Move</button>
+          <kbd class="mode-shortcut" title="Switch modes">M</kbd>
+        </div>
+        <div class="render-controls" aria-label="Rendering mode" role="group">
+          <button type="button" data-mode="solid" aria-pressed="true">Solid</button>
+          <button type="button" data-mode="wireframe" aria-pressed="false">Wireframe</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <section class="explorer" aria-label="Tesseract explorer">
+        <div class="viewport" id="viewport">
+          <div class="scene-display">
+            <canvas id="scene" aria-label="Interactive three-dimensional cross-sections of a tesseract"></canvas>
+            <div class="stereo-guides" id="stereo-guides" aria-hidden="true" hidden><span></span><span></span></div>
+          </div>
+          <div class="view-badge"><span aria-hidden="true"></span><output id="view-mode">Rotate mode</output></div>
+          <button type="button" id="reset-view">Reset view</button>
+          <div class="reticle" aria-hidden="true"></div>
+          <div class="scene-message">
+            <button type="button" id="capture">Click to capture mouse</button>
+            <p id="scene-error" role="alert" hidden></p>
+          </div>
+        </div>
+        <div class="controls" aria-label="Controls">
+          <div class="control"><span><kbd>W</kbd> <kbd>S</kbd></span><span data-rotate="Roll · XY" data-move="Depth · Z">Roll · XY</span></div>
+          <div class="control"><span class="input-name">Mouse ↑/↓</span><span data-rotate="Pitch · YZ" data-move="Vertical · Y">Pitch · YZ</span></div>
+          <div class="control"><span class="input-name">Mouse ←/→</span><span data-rotate="Yaw · XZ" data-move="Horizontal · X">Yaw · XZ</span></div>
+          <div class="control"><span class="input-name">Wheel</span><span data-rotate="Fourth axis · ZW" data-move="Fourth axis · W">Fourth axis · ZW</span></div>
+          <div class="control"><span><kbd>&lt;</kbd> <kbd>&gt;</kbd></span><span>Zoom</span></div>
+          <div class="control"><span><kbd>Esc</kbd></span><span>Release mouse</span></div>
+        </div>
+      </section>
+
+      <aside class="navigation" aria-label="Slice and camera controls">
+        <section class="panel stereo-panel" aria-labelledby="stereo-title">
+          <div class="stereo-control">
+            <label for="stereo-mode" id="stereo-title">Stereo view</label>
+            <select id="stereo-mode" aria-describedby="stereo-hint">
+              <option value="mono" selected>Mono</option>
+              <option value="parallel">Parallel-eye</option>
+              <option value="crossed">Cross-eye</option>
+            </select>
+          </div>
+          <p class="slice-hint" id="stereo-hint" hidden></p>
+        </section>
+
+        <section class="panel zw-panel" id="zw-panel" aria-labelledby="zw-title">
+          <header class="panel-header">
+            <h2 id="zw-title">Z–W projection</h2>
+            <output id="zw-position" for="zw-scrub" aria-live="off">W 0.00</output>
+          </header>
+          <canvas id="zw-chart" aria-label="Projection of the tesseract onto Z and W, with the reference cut and neighboring slices"></canvas>
+          <div class="zw-legend" aria-hidden="true">
+            <span>Reference slice</span><span>Neighbors</span>
+          </div>
+          <div class="slice-control zw-scrub-control">
+            <label for="zw-scrub">Slice position along W</label>
+            <input id="zw-scrub" type="range" min="-10" max="10" step="0.01" value="0" aria-describedby="zw-scrub-hint">
+            <p id="zw-scrub-hint">Drag the line or use the slider.</p>
+          </div>
+          <div class="stereo-control cell-control">
+            <label for="zw-cell">Highlight cell</label>
+            <select id="zw-cell">
+              <option value="">None</option>
+              <option value="0">−X cell</option>
+              <option value="1">+X cell</option>
+              <option value="2">−Y cell</option>
+              <option value="3">+Y cell</option>
+              <option value="4">−Z cell</option>
+              <option value="5">+Z cell</option>
+              <option value="6">−W cell</option>
+              <option value="7">+W cell</option>
+            </select>
+          </div>
+        </section>
+
+        <section class="panel slice-panel" aria-labelledby="slice-title">
+          <header class="panel-header"><h2 id="slice-title">Slice layers</h2></header>
+          <div class="slice-control">
+            <div class="slice-control-label">
+              <label for="slice-range">Slice range</label>
+              <output id="slice-distance" for="slice-range" aria-live="off">±6.0</output>
+            </div>
+            <input id="slice-range" type="range" min="0" max="12" step="0.5" value="6">
+          </div>
+          <div class="slice-control">
+            <div class="slice-control-label">
+              <label for="slice-count">Slices per side</label>
+              <output id="slice-count-value" for="slice-count" aria-live="off">3</output>
+            </div>
+            <input id="slice-count" type="range" min="0" max="12" step="1" value="3">
+          </div>
+          <div class="slice-control">
+            <div class="slice-control-label">
+              <label for="slice-opacity">Overlay opacity</label>
+              <output id="slice-opacity-value" for="slice-opacity" aria-live="off">40%</output>
+            </div>
+            <input id="slice-opacity" type="range" min="0" max="48" step="1" value="40">
+          </div>
+          <p class="slice-hint">The reference slice stays strongest. Neighboring slices fade with distance.</p>
+        </section>
+
+        <section class="panel position-panel" aria-labelledby="position-title">
+          <header class="panel-header"><h2 id="position-title">Camera position</h2></header>
+          <dl class="coordinates">
+            <div><dt>X</dt><dd id="position-x">0.0</dd></div>
+            <div><dt>Y</dt><dd id="position-y">0.7</dd></div>
+            <div><dt>Z</dt><dd id="position-z">−19.0</dd></div>
+            <div class="fourth-coordinate"><dt>W</dt><dd id="position-w">0.0</dd></div>
+          </dl>
+        </section>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
