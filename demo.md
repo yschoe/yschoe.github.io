@@ -8,7 +8,7 @@ Here are some random apps I wrote using ChatGPT Codex.
 
 - 4D world
   - [4D world](demo/4d-sim)
-  - [4D tesseract](demo/4d-sim/tesseract)
+  - [4D tesseract](demo/tesseract)
 
 - Simulation
   - [Braitenberg Vehicle](demo/braitenberg.html)

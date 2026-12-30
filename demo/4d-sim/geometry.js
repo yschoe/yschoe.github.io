@@ -67,22 +67,46 @@ function rgb(hex) {
   return hex.match(/../g).map(channel => parseInt(channel, 16) / 255);
 }
 
-export function box(center, halfSize, hex, { turns = [], material = 0 } = {}) {
+function boxVertices(center, halfSize, basis) {
+  return corners.map(corner => basis.reduce((point, axis, i) => {
+    return add(point, scale(axis, corner[i] * halfSize[i]));
+  }, center));
+}
+
+export function box(center, halfSize, hex, { turns = [], material = 0, facetColors } = {}) {
   const basis = [...axes];
   for (const [first, second, angle] of turns) rotatePair(basis, first, second, angle);
 
-  const vertices = corners.map(corner => basis.reduce((point, axis, i) => {
-    return add(point, scale(axis, corner[i] * halfSize[i]));
-  }, center));
+  const vertices = boxVertices(center, halfSize, basis);
+  return { kind: 'box', center, halfSize, basis, vertices, color: rgb(hex), material, facetColors: facetColors?.map(rgb) };
+}
 
-  return { kind: 'box', center, basis, vertices, color: rgb(hex), material };
+export function rotateBox(shape, first, second, angle) {
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+  const basis = shape.basis.map(direction => {
+    const rotated = [...direction];
+    rotated[first] = direction[first] * c - direction[second] * s;
+    rotated[second] = direction[first] * s + direction[second] * c;
+    return rotated;
+  });
+  return { ...shape, basis, vertices: boxVertices(shape.center, shape.halfSize, basis) };
 }
 
 export function sphere(center, radius, hex) {
   return { kind: 'sphere', center, radius, color: rgb(hex), material: 0 };
 }
 
-function sliceBox(points, normals, offset) {
+export function boxFacetVertices(shape, facet) {
+  return shape.vertices.filter((_, index) => cornerFacets[index].includes(facet));
+}
+
+export function neighborSliceOffsets(range, layersPerSide, opacity) {
+  if (!range || !layersPerSide || !opacity) return [];
+  return Array.from({ length: layersPerSide }, (_, index) => range * (index + 1) / layersPerSide);
+}
+
+function sliceBox(points, normals, offset, selectedFacet) {
   const facets = Array.from({ length: 8 }, () => []);
   function addPoint(vertex, membership) {
     const point = vertex.slice(0, 3);
@@ -102,6 +126,7 @@ function sliceBox(points, normals, offset) {
     addPoint(mix(start, end, d0 / (d0 - d1)), membership);
   }
 
+  const selectedPoints = facets[selectedFacet];
   const faces = [];
   for (const [index, vertices] of facets.entries()) {
     if (vertices.length < 3) continue;
@@ -118,7 +143,8 @@ function sliceBox(points, normals, offset) {
     const v = cross(normal, u);
     const angle = point => Math.atan2(dot(subtract(point, center), v), dot(subtract(point, center), u));
     vertices.sort((a, b) => angle(a) - angle(b));
-    faces.push({ vertices, normal });
+    const highlights = selectedPoints?.length ? vertices.map(vertex => selectedPoints.includes(vertex)) : undefined;
+    faces.push({ vertices, normal, facet: index, highlights });
   }
   return faces;
 }
@@ -140,7 +166,7 @@ export function createSliceSampler(shape, frame) {
   const max = Math.max(...distances) + EPSILON;
   const spatialAxes = frame.basis.slice(0, 3);
   const normals = shape.basis.map(axis => unit(spatialAxes.map(direction => dot(axis, direction))));
-  return offset => offset < min || offset > max ? [] : sliceBox(points, normals, offset);
+  return (offset, selectedFacet) => offset < min || offset > max ? [] : sliceBox(points, normals, offset, selectedFacet);
 }
 
 export function createNeighborhood() {

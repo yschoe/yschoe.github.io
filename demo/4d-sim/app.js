@@ -13,14 +13,29 @@ const headingMeter = document.querySelector('#heading-meter');
 const headingValue = document.querySelector('#heading-value');
 const coordinates = ['x', 'y', 'z', 'w'].map(axis => document.querySelector(`#position-${axis}`));
 const renderButtons = document.querySelectorAll('[data-mode]');
+const controlModeButtons = document.querySelectorAll('[data-control-mode]');
+const controlLabels = document.querySelectorAll('[data-rotate][data-move]');
 const rangeControl = document.querySelector('#slice-range');
 const rangeValue = document.querySelector('#slice-distance');
+const countControl = document.querySelector('#slice-count');
+const countValue = document.querySelector('#slice-count-value');
+const opacityControl = document.querySelector('#slice-opacity');
+const opacityValue = document.querySelector('#slice-opacity-value');
+const resetButton = document.querySelector('#reset-view');
+const stereoControl = document.querySelector('#stereo-mode');
+const stereoGuides = document.querySelector('#stereo-guides');
+const stereoHint = document.querySelector('#stereo-hint');
+const zwPanel = document.querySelector('#zw-panel');
 
-const world = createNeighborhood();
-const player = createPose();
-const drawMinimap = createMinimap(mapCanvas, world);
+const { world, player, controls, rendererOptions } = document.body.dataset.world === 'tesseract'
+  ? (await import('./tesseract/world.js')).createTesseractWorld()
+  : { world: createNeighborhood(), player: createPose() };
+const drawMinimap = mapCanvas && createMinimap(mapCanvas, world);
+const startPose = resetButton && copyPose(player);
 const held = new Set();
-const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD']);
+const movementKeys = new Set(controls ? ['KeyW', 'KeyS'] : ['KeyW', 'KeyA', 'KeyS', 'KeyD']);
+const captureLabel = captureButton.textContent;
+let controlMode = 'rotate';
 let renderScene;
 let freeView;
 let wireframe = false;
@@ -31,9 +46,14 @@ let wasLocked = false;
 let drag;
 let dragged = false;
 
+const zwDiagram = zwPanel && (await import('./tesseract/zw-diagram.js')).createZWDiagram(zwPanel, position => {
+  player.position[3] = position;
+  poseChanged(player);
+}, () => { sceneDirty = true; });
+
 function initializeRenderer() {
   try {
-    renderScene = createRenderer(scene);
+    renderScene = createRenderer(scene, rendererOptions);
     sceneError.hidden = true;
     captureButton.hidden = document.pointerLockElement === scene;
     sceneDirty = true;
@@ -47,9 +67,12 @@ function initializeRenderer() {
 
 function setView(view) {
   freeView = view;
-  viewMode.textContent = freeView ? 'Free view' : 'First person';
-  viewMode.parentElement.classList.toggle('free', Boolean(freeView));
+  if (!controls) {
+    viewMode.textContent = freeView ? 'Free view' : 'First person';
+    viewMode.parentElement.classList.toggle('free', Boolean(freeView));
+  }
   sceneDirty = true;
+  navigationDirty = true;
 }
 
 function controlPose(shift) {
@@ -59,21 +82,47 @@ function controlPose(shift) {
 }
 
 function poseChanged(pose) {
-  if (pose === player) navigationDirty = true;
+  if (pose === player || !drawMinimap) navigationDirty = true;
   if (pose === (freeView ?? player)) sceneDirty = true;
+}
+
+function setControlMode(mode) {
+  if (mode === controlMode) return;
+  controlMode = mode;
+  held.clear();
+  viewMode.textContent = mode === 'rotate' ? 'Rotate mode' : 'Move mode';
+  for (const button of controlModeButtons) button.setAttribute('aria-pressed', String(button.dataset.controlMode === mode));
+  for (const label of controlLabels) label.textContent = label.dataset[mode];
+}
+
+function useTesseractControl(input, amount) {
+  if (!amount) return;
+  controls.apply(controlMode, input, amount);
+  sceneDirty = true;
+  if (controlMode === 'move') navigationDirty = true;
 }
 
 function look(deltaX, deltaY, shift) {
   if (!deltaX && !deltaY) return;
+  if (controls) {
+    useTesseractControl('vertical', -deltaY);
+    useTesseractControl('horizontal', deltaX);
+    return;
+  }
   const pose = controlPose(shift);
   turnPose(pose, deltaX * .0025, -deltaY * .0025, 0);
   poseChanged(pose);
 }
 
 function move(seconds) {
+  if (!seconds) return;
   const forward = Number(held.has('KeyW')) - Number(held.has('KeyS'));
+  if (controls) {
+    useTesseractControl('depth', forward * seconds);
+    return;
+  }
   const strafe = Number(held.has('KeyD')) - Number(held.has('KeyA'));
-  if (!seconds || (!forward && !strafe)) return;
+  if (!forward && !strafe) return;
 
   const pose = controlPose(shiftHeld);
   const basis = pose === player ? pose.basis : cameraFrame(pose).basis;
@@ -88,21 +137,26 @@ function coordinateLabel(value) {
 }
 
 function updateNavigation() {
+  const pose = drawMinimap ? player : freeView ?? player;
   for (const [index, coordinate] of coordinates.entries()) {
-    coordinate.textContent = coordinateLabel(player.position[index]);
+    coordinate.textContent = coordinateLabel(pose.position[index]);
   }
-  layer.textContent = `W ${coordinateLabel(player.position[3])}`;
+  if (layer) layer.textContent = `W ${coordinateLabel(pose.position[3])}`;
 
-  const heading = Math.max(-1, Math.min(1, player.basis[2][3]));
-  const percent = Math.round(heading * 100);
-  headingMeter.value = heading;
-  headingMeter.style.setProperty('--heading', `${(heading + 1) * 50}%`);
-  headingValue.textContent = `${percent > 0 ? '+' : ''}${percent}%`.replace('-', '−');
-  drawMinimap(player);
+  if (headingMeter) {
+    const heading = Math.max(-1, Math.min(1, pose.basis[2][3]));
+    const percent = Math.round(heading * 100);
+    headingMeter.value = heading;
+    headingMeter.style.setProperty('--heading', `${(heading + 1) * 50}%`);
+    headingValue.textContent = `${percent > 0 ? '+' : ''}${percent}%`.replace('-', '−');
+  }
+  drawMinimap?.(player);
 }
 
 function useDragPrompt() {
-  if (renderScene && document.pointerLockElement !== scene) captureButton.textContent = 'Drag the scene to look around';
+  if (renderScene && document.pointerLockElement !== scene) {
+    captureButton.textContent = controls ? 'Drag to rotate or move' : 'Drag the scene to look around';
+  }
 }
 
 function captureMouse() {
@@ -126,7 +180,7 @@ scene.addEventListener('click', () => {
 document.addEventListener('pointerlockchange', () => {
   const locked = document.pointerLockElement === scene;
   captureButton.hidden = locked || !renderScene;
-  if (locked) captureButton.textContent = 'Click to look around';
+  if (locked) captureButton.textContent = captureLabel;
   if (wasLocked && !locked) {
     held.clear();
     shiftHeld = false;
@@ -164,7 +218,12 @@ viewport.addEventListener('wheel', event => {
   if (event.ctrlKey || event.deltaY === 0) return;
   event.preventDefault();
   const multiplier = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewport.clientHeight : 1;
-  const turn = Math.max(-.35, Math.min(.35, -event.deltaY * multiplier * .0024));
+  const pixels = -event.deltaY * multiplier;
+  if (controls) {
+    useTesseractControl('fourth', Math.max(-120, Math.min(120, pixels)));
+    return;
+  }
+  const turn = Math.max(-.35, Math.min(.35, pixels * .0024));
   const pose = controlPose(event.shiftKey);
   turnPose(pose, 0, 0, turn);
   poseChanged(pose);
@@ -176,6 +235,9 @@ window.addEventListener('keydown', event => {
   if (movementKeys.has(event.code)) {
     event.preventDefault();
     held.add(event.code);
+  } else if (controls && event.code === 'KeyM' && !event.repeat) {
+    event.preventDefault();
+    setControlMode(controlMode === 'rotate' ? 'move' : 'rotate');
   } else if (event.key === '<' || event.key === '>') {
     event.preventDefault();
     const pose = freeView ?? player;
@@ -198,6 +260,10 @@ window.addEventListener('blur', () => {
   shiftHeld = false;
 });
 
+for (const button of controlModeButtons) {
+  button.addEventListener('click', () => setControlMode(button.dataset.controlMode));
+}
+
 for (const button of renderButtons) {
   button.addEventListener('click', () => {
     wireframe = button.dataset.mode === 'wireframe';
@@ -207,11 +273,48 @@ for (const button of renderButtons) {
   });
 }
 
-rangeControl.addEventListener('input', () => {
+function updateSliceControls() {
   const range = rangeControl.valueAsNumber;
   rangeValue.textContent = range ? `±${range.toFixed(1)}` : 'Single';
   rangeControl.setAttribute('aria-valuetext', range ? `${range} units on either side of the reference slice` : 'Single slice');
+  if (countControl) {
+    countValue.textContent = countControl.value;
+    countControl.setAttribute('aria-valuetext', `${countControl.value} per side`);
+  }
+  if (opacityControl) {
+    opacityValue.textContent = `${opacityControl.value}%`;
+    opacityControl.setAttribute('aria-valuetext', `${opacityControl.value} percent`);
+  }
   sceneDirty = true;
+}
+
+for (const control of [rangeControl, countControl, opacityControl]) control?.addEventListener('input', updateSliceControls);
+updateSliceControls();
+
+function updateStereoMode() {
+  const mode = stereoControl.value;
+  const isStereo = mode !== 'mono';
+  if (isStereo) viewport.dataset.stereo = mode;
+  else delete viewport.dataset.stereo;
+  stereoGuides.hidden = !isStereo;
+  stereoHint.hidden = !isStereo;
+  stereoHint.textContent = {
+    parallel: 'Look past the screen until the two dots merge.',
+    crossed: 'Cross your eyes until the two dots merge.',
+  }[mode] ?? '';
+  sceneDirty = true;
+}
+
+if (stereoControl) {
+  stereoControl.addEventListener('change', updateStereoMode);
+  updateStereoMode();
+}
+
+resetButton?.addEventListener('click', () => {
+  held.clear();
+  Object.assign(player, copyPose(startPose));
+  controls?.reset();
+  setView(undefined);
 });
 
 scene.addEventListener('webglcontextlost', event => {
@@ -227,16 +330,25 @@ const resizeObserver = new ResizeObserver(() => {
   navigationDirty = true;
   sceneDirty = true;
 });
-resizeObserver.observe(viewport);
-resizeObserver.observe(mapCanvas);
+resizeObserver.observe(scene);
+if (mapCanvas) resizeObserver.observe(mapCanvas);
+if (zwDiagram) resizeObserver.observe(zwDiagram.canvas);
 
 initializeRenderer();
 let previousTime;
 function frame(time) {
   move(previousTime === undefined ? 0 : Math.min((time - previousTime) / 1000, .15));
   previousTime = time;
-  if (sceneDirty && renderScene) {
-    renderScene(world.shapes, cameraFrame(freeView ?? player), wireframe, rangeControl.valueAsNumber);
+  if (sceneDirty) {
+    const options = {
+      range: rangeControl.valueAsNumber,
+      layersPerSide: countControl?.valueAsNumber,
+      opacity: opacityControl ? opacityControl.valueAsNumber / 100 : undefined,
+      stereo: stereoControl?.value,
+      selectedFacet: zwDiagram?.selectedFacet,
+    };
+    renderScene?.(world.shapes, cameraFrame(freeView ?? player), wireframe, options);
+    zwDiagram?.draw(world.shapes[0], player.position[3], options);
     sceneDirty = false;
   }
   if (navigationDirty) {
