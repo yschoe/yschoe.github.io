@@ -1,7 +1,7 @@
 ---
 layout: page
 title: Demo Apps
-permalink: /
+permalink: /demo
 ---
 
 Here are some random apps I wrote using ChatGPT Codex.
