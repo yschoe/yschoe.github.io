@@ -1,4 +1,4 @@
-import { box, createPose, rotateBox } from '../geometry.js';
+import { box, createPose, rotateBox } from './geometry.js';
 
 const bindings = {
   depth: { axis: 2, plane: [0, 1], moveRate: 8, rotationRate: 1.35 },

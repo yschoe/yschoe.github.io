@@ -1,5 +1,5 @@
-import { boxFacetVertices, neighborSliceOffsets } from '../geometry.js';
-import { cellHighlightColor, resizeCanvas } from '../renderer.js';
+import { boxFacetVertices, neighborSliceOffsets } from './geometry.js';
+import { cellHighlightColor, resizeCanvas } from './renderer.js';
 
 const epsilon = 1e-8;
 const highlightColor = `rgb(${cellHighlightColor.map(channel => Math.round(channel * 255)).join(',')})`;
